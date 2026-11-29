@@ -13,6 +13,7 @@ import Historique from './admin/pages/Historique.jsx';
 import Plus from './admin/pages/Plus.jsx';
 import AjouterStock from './admin/pages/AjouterStock.jsx';
 import Dictionnaire from './admin/pages/Dictionnaire.jsx';
+import Magasins from './admin/pages/Magasins.jsx';
 
 
 export default function App() {
@@ -43,7 +44,7 @@ export default function App() {
         <Route path="plus" element={<Plus />} />
         <Route path="historique" element={<Historique />} />
         <Route path="dictionnaire" element={<Dictionnaire />} />
-        <Route path="magasins" element={<Provisoire titre="Magasins et GPS" />} />
+        <Route path="magasins" element={<Magasins />} />
       </Route>
 
       {/* Anciennes adresses : elles continuent de fonctionner */}
