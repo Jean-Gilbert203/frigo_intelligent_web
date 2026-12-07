@@ -3,7 +3,6 @@ import ChoixAvatar from './pages/ChoixAvatar.jsx';
 import FrigoPage from './pages/FrigoPage.jsx';
 import AdminLayout from './admin/AdminLayout.jsx';
 import ConnexionAdmin from './admin/ConnexionAdmin.jsx';
-import Provisoire from './admin/pages/Provisoire.jsx';
 import useUtilisateur from './context/useUtilisateur.js';
 import { INTERFACE_PAR_DEFAUT } from './utils/interface.js';
 import Accueil from './admin/pages/Accueil.jsx';
@@ -14,7 +13,8 @@ import Plus from './admin/pages/Plus.jsx';
 import AjouterStock from './admin/pages/AjouterStock.jsx';
 import Dictionnaire from './admin/pages/Dictionnaire.jsx';
 import Magasins from './admin/pages/Magasins.jsx';
-
+import Demonstration from './admin/pages/Demonstration.jsx';
+import FicheAliment from './admin/pages/FicheAliment.jsx';
 
 export default function App() {
   const { utilisateur, admin } = useUtilisateur();
@@ -45,6 +45,8 @@ export default function App() {
         <Route path="historique" element={<Historique />} />
         <Route path="dictionnaire" element={<Dictionnaire />} />
         <Route path="magasins" element={<Magasins />} />
+        <Route path="demonstration" element={<Demonstration />} />
+        <Route path="aliments/:id" element={<FicheAliment />} />
       </Route>
 
       {/* Anciennes adresses : elles continuent de fonctionner */}

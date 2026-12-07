@@ -6,10 +6,11 @@ import { lireStocks } from '../../api/stocks.js';
 import { lirePorte } from '../../api/porte.js';
 import JaugeRemplissage from '../../components/JaugeRemplissage.jsx';
 import { heure, ilYa } from '../../utils/temps.js';
+import InvitationSuivi from '../components/InvitationSuivi.jsx';
 
 // Les chiffres du haut : aliments en rupture ou bas, lots périmés ou bientôt périmés
 function resumer(stocks) {
-  const aliments = new Map(); // un aliment peut figurer dans deux compartiments
+  const aliments = new Map(); 
   let perimes = 0;
   let bientot = 0;
   stocks.forEach((compartiment) =>
@@ -80,13 +81,12 @@ function LigneAliment({ aliment }) {
 }
 
 export default function Accueil() {
-  const { versions } = useOutletContext();
+    const { versions, suivi } = useOutletContext();
   const [stocks, setStocks] = useState(null);
   const [porte, setPorte] = useState(null);
   const [activite, setActivite] = useState([]);
   const [erreur, setErreur] = useState('');
 
-    // Les stocks et l'activité se relisent à chaque signal « stocks »
     useEffect(() => {
         lireStocks()
         .then((donnees) => {
@@ -115,6 +115,7 @@ export default function Accueil() {
 
   return (
     <div className="space-y-4">
+      <InvitationSuivi suivi={suivi} />
       {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
       <div

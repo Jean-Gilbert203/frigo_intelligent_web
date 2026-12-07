@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, MapPin, Trash2 } from 'lucide-react';
 import { messageErreur } from '../../api/client.js';
 import {
@@ -9,27 +9,23 @@ import {
   supprimerMagasin,
 } from '../../api/magasins.js';
 import useMessageTemporaire from '../../hooks/useMessageTemporaire.js';
-import CarteMagasins from '../components/CarteMagasins.jsx';
-import SimulateurGps from '../components/SimulateurGps.jsx';
-import useEvaluationPosition from '../useEvaluationPosition.js';
 import { distanceMetres } from '../../utils/position.js';
+import CarteMagasins from '../components/CarteMagasins.jsx';
+import EtatSuivi from '../components/EtatSuivi.jsx';
+import ResultatGps from '../components/ResultatGps.jsx';
 
 // « -21,4536 » ou « -21.4536 » : la virgule est acceptée
 const versNombre = (texte) => Number(String(texte).trim().replace(',', '.'));
 const triParNom = (liste) => [...liste].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 export default function Magasins() {
+  const { suivi } = useOutletContext();
   const [magasins, setMagasins] = useState(null);
   const [rayons, setRayons] = useState(null);
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   const [message, afficherMessage, effacerMessage] = useMessageTemporaire();
   const [centre, setCentre] = useState(null);
-
-  // Le rappel de courses : position simulée ou réelle
-  const etat = useEvaluationPosition();
-  const [mode, setMode] = useState('simulee');
-  const [suiviId, setSuiviId] = useState(null);
 
   // Le formulaire : touche la carte ou tape les coordonnées
   const [nom, setNom] = useState('');
@@ -53,19 +49,16 @@ export default function Magasins() {
   const longitudeValide = longitudeSaisie && Number.isFinite(lon) && Math.abs(lon) <= 180;
   const pointEnAttente = latitudeValide && longitudeValide ? { latitude: lat, longitude: lon } : null;
   const peutEnregistrer = nom.trim() !== '' && pointEnAttente !== null && !occupe;
+
   // Distance entre la position (point bleu) et le point orange
   const distanceAuPoint =
-    pointEnAttente && etat.position
-      ? Math.round(distanceMetres(etat.position, pointEnAttente))
+    pointEnAttente && suivi.position
+      ? Math.round(distanceMetres(suivi.position, pointEnAttente))
       : null;
   const dansLeRayon = distanceAuPoint !== null && rayons !== null && distanceAuPoint < rayons.rappel;
 
-  // Le magasin visé : en simulation, celui qu'on a choisi ; en réel, le plus proche selon le serveur
-  const magasinSimule = magasins?.find((m) => m.id === suiviId) ?? magasins?.[0] ?? null;
-  const cible =
-    mode === 'simulee'
-      ? magasinSimule
-      : (magasins?.find((m) => m.id === etat.resultat?.magasin?.id) ?? null);
+  // Le magasin le plus proche selon le serveur : c'est lui qui est entouré des cercles
+  const cible = magasins?.find((m) => m.id === suivi.resultat?.magasin?.id) ?? null;
 
   // Un appui sur la carte remplit les coordonnées
   const placer = (point) => {
@@ -75,8 +68,8 @@ export default function Magasins() {
 
   // Le bouton « Ma position » de la carte : recentre sur le point bleu
   const centrerSurPosition = () => {
-    if (etat.position) {
-      setCentre({ latitude: etat.position.latitude, longitude: etat.position.longitude });
+    if (suivi.position) {
+      setCentre({ latitude: suivi.position.latitude, longitude: suivi.position.longitude });
     }
   };
 
@@ -91,7 +84,7 @@ export default function Magasins() {
       setLatitude('');
       setLongitude('');
       // La dernière position est recalculée tout de suite : le nouveau magasin est détecté
-      etat.reevaluer();
+      suivi.reevaluer();
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -110,7 +103,7 @@ export default function Magasins() {
       await supprimerMagasin(magasin.id);
       setMagasins((liste) => liste.filter((m) => m.id !== magasin.id));
       afficherMessage(`« ${magasin.nom} » supprimé.`);
-      etat.reevaluer();
+      suivi.reevaluer();
     } catch (e) {
       setErreur(messageErreur(e));
     } finally {
@@ -132,7 +125,7 @@ export default function Magasins() {
       <Link to="/admin/plus" className="flex items-center gap-1 text-sm text-sky-600">
         <ArrowLeft size={16} /> Retour
       </Link>
-      <h1 className="text-xl font-bold text-slate-800">Magasins et GPS</h1>
+      <h1 className="text-xl font-bold text-slate-800">Magasins</h1>
 
       {message && (
         <button
@@ -150,27 +143,24 @@ export default function Magasins() {
         pointEnAttente={pointEnAttente}
         centre={centre}
         onClic={placer}
-        positionAdmin={etat.position}
+        positionAdmin={suivi.position}
         cible={cible}
         rayons={rayons}
         onMaPosition={centrerSurPosition}
       />
 
-      <SimulateurGps
-        magasins={magasins}
-        rayons={rayons}
-        etat={etat}
-        mode={mode}
-        onMode={setMode}
-        magasinSimule={magasinSimule}
-        onChoixMagasin={setSuiviId}
-      />
+      <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+        <EtatSuivi suivi={suivi} />
+        <ResultatGps
+          resultat={suivi.resultat}
+          erreur={suivi.erreur}
+          envoi={suivi.envoi}
+          rayons={rayons}
+        />
+      </div>
 
       <div className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
         <h2 className="font-semibold text-slate-800">Ajouter un magasin</h2>
-        <p className="text-xs text-slate-400">
-          Touche la carte pour placer le magasin, ou saisis ses coordonnées à la main.
-        </p>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-slate-600">Nom</span>

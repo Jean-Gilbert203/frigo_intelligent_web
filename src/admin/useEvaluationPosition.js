@@ -10,12 +10,12 @@ export default function useEvaluationPosition() {
   const numero = useRef(0);
   const derniere = useRef(null);
 
-  const envoyer = useCallback(async (point) => {
+    const envoyer = useCallback(async (point, reinitialiser = false) => {
     numero.current += 1;
     const mien = numero.current;
     setEnvoi(true);
     try {
-      const reponse = await envoyerPosition(point.latitude, point.longitude);
+      const reponse = await envoyerPosition(point.latitude, point.longitude, reinitialiser);
       if (mien === numero.current) {
         setResultat(reponse);
         setErreur('');
@@ -33,12 +33,12 @@ export default function useEvaluationPosition() {
     setPosition(point);
   }, []);
 
-  // La carte montre la position ET le serveur la calcule
+    // La carte montre la position ET le serveur la calcule
   const evaluer = useCallback(
-    (point) => {
+    (point, reinitialiser = false) => {
       derniere.current = point;
       setPosition(point);
-      return envoyer(point);
+      return envoyer(point, reinitialiser);
     },
     [envoyer],
   );

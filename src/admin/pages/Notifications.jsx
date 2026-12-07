@@ -1,20 +1,20 @@
-import { useOutletContext } from 'react-router-dom';
-import { Bell, Clock, DoorOpen, Info, Package, ShoppingCart, Thermometer } from 'lucide-react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import { Bell, ChevronRight } from 'lucide-react';
 import { ilYa } from '../../utils/temps.js';
-
-const STYLES = {
-  PORTE_OUVERTE: { icone: DoorOpen, couleur: 'bg-amber-100 text-amber-700' },
-  PEREMPTION: { icone: Clock, couleur: 'bg-orange-100 text-orange-700' },
-  STOCK_FAIBLE: { icone: Package, couleur: 'bg-amber-100 text-amber-700' },
-  RUPTURE_STOCK: { icone: Package, couleur: 'bg-red-100 text-red-700' },
-  TEMPERATURE: { icone: Thermometer, couleur: 'bg-sky-100 text-sky-700' },
-  RAPPEL_COURSES: { icone: ShoppingCart, couleur: 'bg-emerald-100 text-emerald-700' },
-  INFORMATION: { icone: Info, couleur: 'bg-slate-100 text-slate-700' },
-};
+import { cibleNotification } from '../cibleNotification.js';
+import { STYLES } from '../stylesNotification.js';
 
 export default function Notifications() {
   const { notifications } = useOutletContext();
   const { liste, nonLues, erreur, marquerLue, toutLire } = notifications;
+  const navigate = useNavigate();
+
+  // Toucher une notification la marque comme lue et ouvre sa page cible
+  const ouvrir = (notification) => {
+    if (!notification.lu) marquerLue(notification.id);
+    const cible = cibleNotification(notification);
+    if (cible) navigate(cible);
+  };
 
   return (
     <section>
@@ -39,10 +39,11 @@ export default function Notifications() {
           {liste.map((n) => {
             const style = STYLES[n.type] ?? STYLES.INFORMATION;
             const Icone = style.icone;
+            const aUneCible = cibleNotification(n) !== null;
             return (
               <li key={n.id}>
                 <button
-                  onClick={() => !n.lu && marquerLue(n.id)}
+                  onClick={() => ouvrir(n)}
                   className={`flex w-full items-start gap-3 rounded-xl p-3 text-left shadow-sm ${
                     n.lu ? 'bg-white' : 'bg-sky-50 ring-1 ring-sky-200'
                   }`}
@@ -60,6 +61,7 @@ export default function Notifications() {
                     <span className="mt-0.5 block text-sm text-slate-600">{n.message}</span>
                   </span>
                   {!n.lu && <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-sky-500" />}
+                  {aUneCible && <ChevronRight className="mt-1 shrink-0 text-slate-300" size={18} />}
                 </button>
               </li>
             );
